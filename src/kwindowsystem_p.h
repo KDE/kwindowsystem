@@ -59,4 +59,14 @@ public:
     virtual void unexportToplevel(QWindow *window) = 0;
 };
 
+class KWINDOWSYSTEM_EXPORT KWindowSystemPrivateV6 : public KWindowSystemPrivateV5
+{
+public:
+    virtual void startSession(int reason, const QString &sessionId) = 0;
+    virtual QString sessionId() const = 0;
+    virtual void addWindowToSession(QWindow *window, const QString &name) = 0;
+    virtual void restoreWindowFromSession(QWindow *window, const QString &name) = 0;
+    virtual void removeWindowFromSession(const QString &name) = 0;
+};
+
 #endif

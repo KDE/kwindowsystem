@@ -10,6 +10,7 @@
 #include "waylandxdgactivationv1_p.h"
 #include "waylandxdgdialogv1_p.h"
 #include "waylandxdgforeignv2_p.h"
+#include "waylandxdgsessionv1_p.h"
 #include "waylandxdgtopleveltagv1_p.h"
 
 #include <KWaylandExtras>
@@ -32,6 +33,7 @@ constexpr const char *c_kdeXdgForeignExportedProperty("_kde_xdg_foreign_exported
 constexpr const char *c_kdeXdgForeignImportedProperty("_kde_xdg_foreign_imported_v2");
 constexpr const char *c_kdeXdgForeignPendingHandleProperty("_kde_xdg_foreign_pending_handle");
 constexpr const char *c_kdeXdgToplevelTagCookieName("_kde_xdg_toplevel_tag_cookie");
+constexpr const char *c_kdeXdgSessionCookieName("_kde_xdg_session_cookie");
 constexpr const char *c_kdeXdgToplevelDescriptionCookieName("_kde_xdg_toplevel_description_cookie");
 constexpr const char *c_xdgActivationTokenEnv("XDG_ACTIVATION_TOKEN");
 
@@ -330,6 +332,78 @@ QFuture<QString> WindowSystem::xdgActivationToken(QWindow *window, uint32_t seri
 
     auto token = activation->requestXdgActivationToken(waylandApp->lastInputSeat(), wlSurface, serial, appId);
     return token->future();
+}
+
+void WindowSystem::startSession(int reason, const QString &sessionId)
+{
+    auto manager = WaylandXdgSessionManagerV1::self();
+    if (!manager->isActive()) {
+        return; // a compositor without the protocol: the app keeps its own restore, as before
+    }
+    m_session.reset(new WaylandXdgSessionV1(manager->get_session(reason, sessionId), sessionId));
+    connect(m_session.get(), &WaylandXdgSessionV1::sessionIdChanged, this, [](const QString &id) {
+        Q_EMIT KWaylandExtras::self()->sessionIdChanged(id);
+    });
+    // A restored session keeps the id that was asked for, so nothing changed and nothing is emitted.
+}
+
+QString WindowSystem::sessionId() const
+{
+    return m_session ? m_session->sessionId() : QString();
+}
+
+void WindowSystem::addWindowToSession(QWindow *window, const QString &name)
+{
+    joinSession(window, name, false);
+}
+
+void WindowSystem::restoreWindowFromSession(QWindow *window, const QString &name)
+{
+    joinSession(window, name, true);
+}
+
+void WindowSystem::removeWindowFromSession(const QString &name)
+{
+    if (m_session) {
+        m_session->remove_toplevel(name);
+    }
+}
+
+// The compositor only applies state to a toplevel that asks before its first commit, so the window
+// is created here, which makes the role, and the request goes out while the window is still unmapped.
+// A role made again later (a hidden and shown window) gets the request again, but a compositor is
+// free to ignore that one.
+void WindowSystem::joinSession(QWindow *window, const QString &name, bool restore)
+{
+    Q_ASSERT(window);
+    if (!m_session) {
+        return;
+    }
+
+    window->create();
+    auto waylandWindow = window->nativeInterface<QNativeInterface::Private::QWaylandWindow>();
+    if (!waylandWindow) {
+        return;
+    }
+
+    delete window->findChild<QObject *>(c_kdeXdgSessionCookieName, Qt::FindDirectChildrenOnly);
+    auto cookie = new QObject(window);
+    cookie->setObjectName(c_kdeXdgSessionCookieName);
+
+    auto join = [this, window, name, restore, waylandWindow, cookie] {
+        auto xdgToplevel = waylandWindow->surfaceRole<xdg_toplevel>();
+        if (!xdgToplevel) {
+            return;
+        }
+        auto toplevelSession = restore ? m_session->restore_toplevel(xdgToplevel, name) : m_session->add_toplevel(xdgToplevel, name);
+        auto session = new WaylandXdgToplevelSessionV1(toplevelSession, cookie);
+        connect(session, &WaylandXdgToplevelSessionV1::restored, KWaylandExtras::self(), [window, name] {
+            Q_EMIT KWaylandExtras::self()->windowRestoredFromSession(window, name);
+        });
+    };
+
+    join();
+    connect(waylandWindow, &QNativeInterface::Private::QWaylandWindow::surfaceRoleCreated, cookie, join);
 }
 
 void WindowSystem::setXdgToplevelTag(QWindow *window, const QString &tag)

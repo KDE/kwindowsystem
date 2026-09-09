@@ -7,12 +7,15 @@
 #define WINDOWSYSTEM_H
 
 #include "kwindowsystem_p.h"
+#include "waylandxdgsessionv1_p.h"
+
+#include <memory>
 
 #include <QObject>
 
 class WindowManagement;
 
-class WindowSystem : public QObject, public KWindowSystemPrivateV5
+class WindowSystem : public QObject, public KWindowSystemPrivateV6
 {
     Q_OBJECT
 public:
@@ -37,10 +40,18 @@ public:
     void setXdgToplevelTag(QWindow *window, const QString &tag) override;
     void setXdgToplevelDescription(QWindow *window, const QString &description) override;
 
+    void startSession(int reason, const QString &sessionId) override;
+    QString sessionId() const override;
+    void addWindowToSession(QWindow *window, const QString &name) override;
+    void restoreWindowFromSession(QWindow *window, const QString &name) override;
+    void removeWindowFromSession(const QString &name) override;
+
 private:
+    void joinSession(QWindow *window, const QString &name, bool restore);
     static void doSetMainWindow(QWindow *window, const QString &handle);
     static QString consumeCurrentActivationToken();
     WindowManagement *m_windowManagement;
+    std::unique_ptr<WaylandXdgSessionV1> m_session;
 };
 
 #endif

@@ -128,6 +128,52 @@ public:
      */
     static void setXdgToplevelDescription(QWindow *window, const QString &description);
 
+    /**
+     * Why a session is being asked for, which tells the compositor how much of the window
+     * management state to restore. Mirrors xdg_session_manager_v1.reason.
+     * @since 6.30
+     */
+    enum class SessionReason {
+        Launch = 1, /**< started from a launcher: geometry, but placed on the current workspace */
+        Recover = 2, /**< started again after a crash: workspace and stacking order as well */
+        SessionRestore = 3, /**< restored with the session: everything the compositor kept */
+    };
+    Q_ENUM(SessionReason)
+
+    /**
+     * Ask the compositor for the session named @p sessionId, or for a new one when it is empty.
+     * Call this before creating any window. sessionIdChanged() carries the id to store for the
+     * next run. Does nothing where the compositor has no session management.
+     * @since 6.30
+     */
+    static void startSession(SessionReason reason, const QString &sessionId = QString());
+
+    /**
+     * The id of the session in use, empty until the compositor has named it.
+     * @since 6.30
+     */
+    static QString sessionId();
+
+    /**
+     * Put @p window in the session under @p name, a name the application keeps across runs.
+     * @since 6.30
+     */
+    static void addWindowToSession(QWindow *window, const QString &name);
+
+    /**
+     * Ask for the state the session holds for @p name and put @p window in the session under it.
+     * The window must not have been shown yet: the compositor only applies state to a toplevel
+     * that asks before its first commit. windowRestoredFromSession() says it had some.
+     * @since 6.30
+     */
+    static void restoreWindowFromSession(QWindow *window, const QString &name);
+
+    /**
+     * Forget what the session holds for @p name, for a window the user closed on purpose.
+     * @since 6.30
+     */
+    static void removeWindowFromSession(const QString &name);
+
 Q_SIGNALS:
 #if KWINDOWSYSTEM_ENABLE_DEPRECATED_SINCE(6, 19)
     /*!
@@ -149,6 +195,20 @@ Q_SIGNALS:
      * \deprecated [6.28] Use exportToplevel() instead.
      */
     void windowExported(QWindow *window, const QString &handle);
+
+    /**
+     * The compositor named the session, or dropped it because another client took the id, in
+     * which case @p sessionId is empty and what was stored should be discarded.
+     * @since 6.30
+     */
+    void sessionIdChanged(const QString &sessionId);
+
+    /**
+     * The compositor had state for @p name and has applied it to @p window.
+     * @since 6.30
+     */
+    void windowRestoredFromSession(QWindow *window, const QString &name);
+
 #endif
 
 private:

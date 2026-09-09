@@ -156,4 +156,40 @@ void KWaylandExtras::setXdgToplevelDescription(QWindow *window, const QString &d
     }
 }
 
+void KWaylandExtras::startSession(SessionReason reason, const QString &sessionId)
+{
+    if (auto dv6 = dynamic_cast<KWindowSystemPrivateV6 *>(KWindowSystem::d_func())) {
+        dv6->startSession(int(reason), sessionId);
+    }
+}
+
+QString KWaylandExtras::sessionId()
+{
+    if (auto dv6 = dynamic_cast<KWindowSystemPrivateV6 *>(KWindowSystem::d_func())) {
+        return dv6->sessionId();
+    }
+    return QString();
+}
+
+void KWaylandExtras::addWindowToSession(QWindow *window, const QString &name)
+{
+    if (auto dv6 = dynamic_cast<KWindowSystemPrivateV6 *>(KWindowSystem::d_func())) {
+        dv6->addWindowToSession(window, name);
+    }
+}
+
+void KWaylandExtras::restoreWindowFromSession(QWindow *window, const QString &name)
+{
+    if (auto dv6 = dynamic_cast<KWindowSystemPrivateV6 *>(KWindowSystem::d_func())) {
+        dv6->restoreWindowFromSession(window, name);
+    }
+}
+
+void KWaylandExtras::removeWindowFromSession(const QString &name)
+{
+    if (auto dv6 = dynamic_cast<KWindowSystemPrivateV6 *>(KWindowSystem::d_func())) {
+        dv6->removeWindowFromSession(name);
+    }
+}
+
 #include "moc_kwaylandextras.cpp"
