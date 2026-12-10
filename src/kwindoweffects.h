@@ -117,6 +117,24 @@ enableBackgroundContrast(QWindow *window, bool enable = true, qreal contrast = 1
  * \since 5.82
  */
 KWINDOWSYSTEM_EXPORT void slideWindow(QWindow *window, SlideFromLocation location, int offset = -1);
+
+/*!
+ * Mark a window as sliding from screen edge, opening from an item such as a button
+ *
+ * \a window The window on which we want to apply the effect
+ *
+ * \a location edge of the screen from which we want the sliding effect.
+ *               Desktop and Floating won't have effect.
+ * \a offset distance in pixels from the screen edge defined by location
+ *
+ * \a originWindow The window that contains the item that opens the window, such as a panel
+ *
+ * \a origin The area of that item in \a originWindow, in logical pixels. The compositor may
+ * animate the window out of it and back towards it instead of sliding it. An empty rect unsets it.
+ *
+ * \since 6.34
+ */
+KWINDOWSYSTEM_EXPORT void slideWindow(QWindow *window, SlideFromLocation location, int offset, QWindow *originWindow, const QRect &origin);
 }
 
 #endif

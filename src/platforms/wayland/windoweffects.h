@@ -21,7 +21,7 @@ class SlideManager;
 class BackgroundEffectManager;
 class BackgroundEffect;
 
-class WindowEffects : public QObject, public KWindowEffectsPrivate
+class WindowEffects : public QObject, public KWindowEffectsPrivateV2
 {
     Q_OBJECT
 public:
@@ -34,6 +34,7 @@ public:
 
     bool isEffectAvailable(KWindowEffects::Effect effect) override;
     void slideWindow(QWindow *window, KWindowEffects::SlideFromLocation location, int offset) override;
+    void slideWindow(QWindow *window, KWindowEffects::SlideFromLocation location, int offset, QWindow *originWindow, const QRect &origin) override;
     void enableBlurBehind(QWindow *window, bool enable = true, const QRegion &region = QRegion()) override;
     void enableBackgroundContrast(QWindow *window,
                                   bool enable = true,
@@ -45,7 +46,7 @@ public:
 private:
     void installContrast(QWindow *window, bool enable = true, qreal contrast = 1, qreal intensity = 1, qreal saturation = 1, const QRegion &region = QRegion());
     void installBlur(QWindow *window, bool enable, const QRegion &region);
-    void installSlide(QWindow *window, KWindowEffects::SlideFromLocation location, int offset);
+    void installSlide(QWindow *window, KWindowEffects::SlideFromLocation location, int offset, QWindow *originWindow, const QRect &origin);
 
     void resetBlur(QWindow *window, Blur *blur = nullptr);
     void resetContrast(QWindow *window, Contrast *contrast = nullptr);
@@ -67,6 +68,8 @@ private:
     struct SlideData {
         KWindowEffects::SlideFromLocation location;
         int offset;
+        QPointer<QWindow> originWindow;
+        QRect origin;
 
         bool operator==(const SlideData &other) const = default;
     };

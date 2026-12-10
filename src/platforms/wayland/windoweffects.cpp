@@ -100,7 +100,7 @@ class SlideManager : public QWaylandClientExtensionTemplate<SlideManager>, publi
 {
 public:
     SlideManager()
-        : QWaylandClientExtensionTemplate<SlideManager>(1)
+        : QWaylandClientExtensionTemplate<SlideManager>(2)
     {
         initialize();
     }
@@ -169,7 +169,7 @@ public:
 
 WindowEffects::WindowEffects()
     : QObject()
-    , KWindowEffectsPrivate()
+    , KWindowEffectsPrivateV2()
     , m_blurManager(std::make_unique<BlurManager>())
     , m_contrastManager(std::make_unique<ContrastManager>())
     , m_slideManager(std::make_unique<SlideManager>())
@@ -201,9 +201,9 @@ WindowEffects::WindowEffects()
     connect(m_slideManager.get(), &SlideManager::activeChanged, this, [this] {
         for (auto it = m_slideMap.constBegin(); it != m_slideMap.constEnd(); ++it) {
             if (m_slideManager->isActive()) {
-                installSlide(it.key(), it->location, it->offset);
+                installSlide(it.key(), it->location, it->offset, it->originWindow, it->origin);
             } else {
-                installSlide(it.key(), KWindowEffects::SlideFromLocation::NoEdge, 0);
+                installSlide(it.key(), KWindowEffects::SlideFromLocation::NoEdge, 0, nullptr, QRect());
             }
         }
     });
@@ -311,7 +311,7 @@ bool WindowEffects::eventFilter(QObject *watched, QEvent *event)
         {
             auto it = m_slideMap.constFind(window);
             if (it != m_slideMap.constEnd()) {
-                installSlide(window, it->location, it->offset);
+                installSlide(window, it->location, it->offset, it->originWindow, it->origin);
             }
         }
     } else if (event->type() == QEvent::PlatformSurface) {
@@ -354,12 +354,19 @@ bool WindowEffects::isEffectAvailable(KWindowEffects::Effect effect)
 
 void WindowEffects::slideWindow(QWindow *window, KWindowEffects::SlideFromLocation location, int offset)
 {
+    slideWindow(window, location, offset, nullptr, QRect());
+}
+
+void WindowEffects::slideWindow(QWindow *window, KWindowEffects::SlideFromLocation location, int offset, QWindow *originWindow, const QRect &origin)
+{
     if (location != KWindowEffects::SlideFromLocation::NoEdge) {
         trackWindow(window);
 
         const SlideData data{
             .location = location,
             .offset = offset,
+            .originWindow = originWindow,
+            .origin = origin,
         };
 
         if (auto it = m_slideMap.find(window); it != m_slideMap.end()) {
@@ -378,10 +385,10 @@ void WindowEffects::slideWindow(QWindow *window, KWindowEffects::SlideFromLocati
         releaseWindow(window);
     }
 
-    installSlide(window, location, offset);
+    installSlide(window, location, offset, originWindow, origin);
 }
 
-void WindowEffects::installSlide(QWindow *window, KWindowEffects::SlideFromLocation location, int offset)
+void WindowEffects::installSlide(QWindow *window, KWindowEffects::SlideFromLocation location, int offset, QWindow *originWindow, const QRect &origin)
 {
     if (!m_slideManager->isActive()) {
         return;
@@ -410,6 +417,10 @@ void WindowEffects::installSlide(QWindow *window, KWindowEffects::SlideFromLocat
 
             slide->set_location(convertedLoc);
             slide->set_offset(offset);
+            if (wl_surface *originSurface = originWindow && origin.isValid() ? surfaceForWindow(originWindow) : nullptr;
+                originSurface && wl_proxy_get_version(reinterpret_cast<wl_proxy *>(slide->object())) >= ORG_KDE_KWIN_SLIDE_SET_ORIGIN_SINCE_VERSION) {
+                slide->set_origin(originSurface, origin.x(), origin.y(), origin.width(), origin.height());
+            }
             slide->commit();
         } else {
             m_slideManager->unset(surface);

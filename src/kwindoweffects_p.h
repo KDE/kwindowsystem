@@ -25,4 +25,11 @@ public:
 protected:
     KWindowEffectsPrivate();
 };
+
+class KWINDOWSYSTEM_EXPORT KWindowEffectsPrivateV2 : public KWindowEffectsPrivate
+{
+public:
+    using KWindowEffectsPrivate::slideWindow;
+    virtual void slideWindow(QWindow *window, KWindowEffects::SlideFromLocation location, int offset, QWindow *originWindow, const QRect &origin) = 0;
+};
 #endif

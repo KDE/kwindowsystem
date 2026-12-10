@@ -37,4 +37,14 @@ void slideWindow(QWindow *window, SlideFromLocation location, int offset)
 {
     KWindowSystemPluginWrapper::self().effects()->slideWindow(window, location, offset);
 }
+
+void slideWindow(QWindow *window, SlideFromLocation location, int offset, QWindow *originWindow, const QRect &origin)
+{
+    KWindowEffectsPrivate *effects = KWindowSystemPluginWrapper::self().effects();
+    if (auto effectsV2 = dynamic_cast<KWindowEffectsPrivateV2 *>(effects)) {
+        effectsV2->slideWindow(window, location, offset, originWindow, origin);
+    } else {
+        effects->slideWindow(window, location, offset);
+    }
+}
 }
