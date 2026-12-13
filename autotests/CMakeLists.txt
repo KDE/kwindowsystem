@@ -21,6 +21,10 @@ macro(KWINDOWSYSTEM_UNIT_TESTS)
       endif()
 
       ecm_add_test(${_testname}.cpp LINK_LIBRARIES ${libs} GUI)
+
+       if (NOT BUILD_SHARED_LIBS)
+        target_link_libraries(${_testname} KF6WindowSystemX11Plugin)
+      endif()
    endforeach(_testname)
 endmacro(KWINDOWSYSTEM_UNIT_TESTS)
 macro(KWINDOWSYSTEM_EXECUTABLE_TESTS)
