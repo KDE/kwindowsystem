@@ -1,4 +1,4 @@
-add_library(KF6WindowSystemX11Plugin MODULE)
+qt_add_plugin(KF6WindowSystemX11Plugin CLASS_NAME X11Plugin)
 
 target_sources(KF6WindowSystemX11Plugin PRIVATE
     kwindoweffects.cpp

@@ -1,4 +1,5 @@
-add_library(KF6WindowSystemKWaylandPlugin MODULE)
+qt_add_plugin(KF6WindowSystemKWaylandPlugin CLASS_NAME KWaylandPlugin)
+
 set(wayland_plugin_SRCS
     plugin.cpp
     shm.cpp
