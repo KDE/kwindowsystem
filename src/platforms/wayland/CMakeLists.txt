@@ -53,7 +53,7 @@ target_compile_options(KF6WindowSystemKWaylandPlugin PRIVATE -UQT_NO_KEYWORDS)
 
 pkg_check_modules(XKBCommon REQUIRED IMPORTED_TARGET xkbcommon)
 
-target_link_libraries(KF6WindowSystemKWaylandPlugin
+target_link_libraries(KF6WindowSystemKWaylandPlugin PRIVATE
     KF6WindowSystem
     Wayland::Client
     Qt::GuiPrivate
