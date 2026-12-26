@@ -32,13 +32,13 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+#include "kwindowsystem.h"
+#include "kx11extras.h"
 #include <QCoreApplication>
 #include <QDebug>
 #include <QStandardPaths>
 #include <X11/Xlib.h>
 #include <fixx11h.h>
-#include <kwindowsystem.h>
-#include <kx11extras.h>
 #include <kxmessages.h>
 #include <private/qtx11extras_p.h>
 #include <signal.h>

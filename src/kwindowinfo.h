@@ -17,7 +17,7 @@
 #include <QWidgetList> //For WId
 #include <kwindowsystem_export.h>
 
-#include <netwm_def.h>
+#include "netwm_def.h"
 
 class KWindowInfoPrivate;
 
