@@ -31,6 +31,7 @@
 constexpr const char *c_kdeXdgForeignExportedProperty("_kde_xdg_foreign_exported_v2");
 constexpr const char *c_kdeXdgForeignImportedProperty("_kde_xdg_foreign_imported_v2");
 constexpr const char *c_kdeXdgForeignPendingHandleProperty("_kde_xdg_foreign_pending_handle");
+constexpr const char *c_kdeXdgForeignImportedCookieName("_kde_xdg_foreign_imported_cookie");
 constexpr const char *c_kdeXdgToplevelTagCookieName("_kde_xdg_toplevel_tag_cookie");
 constexpr const char *c_kdeXdgToplevelDescriptionCookieName("_kde_xdg_toplevel_description_cookie");
 constexpr const char *c_xdgActivationTokenEnv("XDG_ACTIVATION_TOKEN");
@@ -224,35 +225,23 @@ void WindowSystem::setMainWindow(QWindow *window, const QString &handle)
         return;
     }
 
-    // We want to use QObject::property(char*) and use dynamic properties on the object rather than
-    // call QWaylandWindow::property(QString) and send it around.
-    auto *imported = waylandWindow->property(c_kdeXdgForeignImportedProperty).value<WaylandXdgForeignImportedV2 *>();
-    // Window already parented with a different handle? Delete imported so we import the new one later.
-    if (imported && imported->handle() != handle) {
-        delete imported;
-        imported = nullptr;
-        Q_ASSERT(!waylandWindow->property(c_kdeXdgForeignImportedProperty).isValid());
-    }
+    // Only the handle of the last call applies.
+    delete window->findChild<QObject *>(c_kdeXdgForeignImportedCookieName, Qt::FindDirectChildrenOnly);
 
-    // Don't bother.
     if (handle.isEmpty()) {
+        delete waylandWindow->property(c_kdeXdgForeignImportedProperty).value<WaylandXdgForeignImportedV2 *>();
+        Q_ASSERT(!waylandWindow->property(c_kdeXdgForeignImportedProperty).isValid());
         return;
     }
 
-    if (window->isExposed()) {
+    auto cookie = new QObject(window);
+    cookie->setObjectName(c_kdeXdgForeignImportedCookieName);
+
+    // The window gets a new surface role each time it is shown, and the parent has to be set again.
+    doSetMainWindow(window, handle);
+    connect(waylandWindow, &QNativeInterface::Private::QWaylandWindow::surfaceRoleCreated, cookie, [window, handle] {
         doSetMainWindow(window, handle);
-    } else {
-        // check if surface role has been created already
-        if (waylandWindow->surfaceRole<xdg_toplevel>()) {
-            doSetMainWindow(window, handle);
-        }
-        // if not wait for it
-        else {
-            connect(waylandWindow, &QNativeInterface::Private::QWaylandWindow::surfaceRoleCreated, window, [window, handle] {
-                doSetMainWindow(window, handle);
-            });
-        }
-    }
+    });
 }
 
 void WindowSystem::doSetMainWindow(QWindow *window, const QString &handle)
@@ -275,16 +264,26 @@ void WindowSystem::doSetMainWindow(QWindow *window, const QString &handle)
         return;
     }
 
-    Q_ASSERT(!waylandWindow->property(c_kdeXdgForeignImportedProperty).isValid());
+    // We want to use QObject::property(char*) and use dynamic properties on the object rather than
+    // call QWaylandWindow::property(QString) and send it around.
+    auto *imported = waylandWindow->property(c_kdeXdgForeignImportedProperty).value<WaylandXdgForeignImportedV2 *>();
+    // Window already parented with a different handle? Delete imported so we import the new one.
+    if (imported && imported->handle() != handle) {
+        delete imported;
+        imported = nullptr;
+        Q_ASSERT(!waylandWindow->property(c_kdeXdgForeignImportedProperty).isValid());
+    }
 
-    WaylandXdgForeignImportedV2 *imported = importer.importToplevel(handle);
+    if (!imported) {
+        imported = importer.importToplevel(handle);
+        imported->setParent(waylandWindow); // memory owner.
+
+        waylandWindow->setProperty(c_kdeXdgForeignImportedProperty, QVariant::fromValue(imported));
+        connect(imported, &QObject::destroyed, waylandWindow, [waylandWindow] {
+            waylandWindow->setProperty(c_kdeXdgForeignImportedProperty, QVariant());
+        });
+    }
     imported->set_parent_of(surfaceForWindow(window)); // foreign parent.
-    imported->setParent(waylandWindow); // memory owner.
-
-    waylandWindow->setProperty(c_kdeXdgForeignImportedProperty, QVariant::fromValue(imported));
-    connect(imported, &QObject::destroyed, waylandWindow, [waylandWindow] {
-        waylandWindow->setProperty(c_kdeXdgForeignImportedProperty, QVariant());
-    });
 
     // Before Qt 6.10, Qt sets XDG Dialog modal only when it has a transient parent.
     if (QLibraryInfo::version() < QVersionNumber(6, 10, 0)) {
