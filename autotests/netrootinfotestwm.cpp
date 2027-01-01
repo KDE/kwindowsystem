@@ -215,7 +215,7 @@ void NetRootInfoTestWM::testSupported()
     NETRootInfo
         rootInfo(connection(), m_supportWindow, s_wmName, NET::WMAllProperties, NET::AllTypesMask, NET::States(~0u), NET::WM2AllProperties, NET::Actions(~0u));
     int count = 0;
-    for (int i = 0; i < 34; ++i) {
+    for (int i = 0; i < 32; ++i) {
         if (i == 12) {
             continue;
         }
@@ -249,6 +249,10 @@ void NetRootInfoTestWM::testSupported()
     // WM2BlockCompositing has 3 properties
     count += 2;
     // Add _GTK_FRAME_EXTENTS
+    ++count;
+    // Add _KDE_NET_WM_WINDOW_TYPE_CRITICAL_NOTIFICATION
+    ++count;
+    // _KDE_NET_WM_WINDOW_TYPE_APPLET_POPUP
     ++count;
 
     QVERIFY(supported != XCB_ATOM_NONE);
