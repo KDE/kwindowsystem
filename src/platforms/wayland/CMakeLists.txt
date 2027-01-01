@@ -45,6 +45,11 @@ ecm_qt_declare_logging_category(wayland_plugin_SRCS
 
 target_sources(KF6WindowSystemKWaylandPlugin PRIVATE ${wayland_plugin_SRCS})
 
+set_target_properties(
+    KF6WindowSystemKWaylandPlugin
+    PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/kf6/kwindowsystem"
+)
+
 if(HAVE_MEMFD)
     target_compile_definitions(KF6WindowSystemKWaylandPlugin PRIVATE -DHAVE_MEMFD)
 endif()

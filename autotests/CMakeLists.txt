@@ -67,3 +67,20 @@ ecm_add_test(kwindowsystem_platform_wayland_test.cpp
     TEST_NAME kwindowsystemplatformwaylandtest
     GUI
 )
+
+# A static Qt has no Wayland platform plugin in the test.
+if (KWINDOWSYSTEM_WAYLAND AND BUILD_SHARED_LIBS)
+    ecm_add_test(kwindowsystem_wayland_setmainwindowtest.cpp
+        LINK_LIBRARIES KF6::WindowSystem Qt6::Test Qt6::GuiPrivate Wayland::Client Wayland::Server
+        TEST_NAME kwindowsystemwaylandsetmainwindowtest
+        GUI
+    )
+    qt6_generate_wayland_protocol_server_sources(kwindowsystemwaylandsetmainwindowtest
+        PRIVATE_CODE
+        FILES
+            ${WaylandProtocols_DATADIR}/stable/xdg-shell/xdg-shell.xml
+            ${WaylandProtocols_DATADIR}/unstable/xdg-foreign/xdg-foreign-unstable-v2.xml
+            ${Wayland_DATADIR}/wayland.xml
+    )
+    add_dependencies(kwindowsystemwaylandsetmainwindowtest KF6WindowSystemKWaylandPlugin)
+endif()
