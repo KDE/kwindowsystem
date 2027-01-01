@@ -1101,6 +1101,6 @@ void NetWinInfoTestClient::testOpaqueRegion()
     QCOMPARE(info.opaqueRegion().size(), std::size_t(0));
 }
 
-QTEST_GUILESS_MAIN(NetWinInfoTestClient)
+QTEST_MAIN(NetWinInfoTestClient)
 
 #include "netwininfotestclient.moc"

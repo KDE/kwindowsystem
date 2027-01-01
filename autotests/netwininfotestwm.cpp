@@ -644,6 +644,6 @@ void NetWinInfoTestWM::testFullscreenMonitors()
     xcb_disconnect(clientConnection);
 }
 
-QTEST_GUILESS_MAIN(NetWinInfoTestWM)
+QTEST_MAIN(NetWinInfoTestWM)
 
 #include "netwininfotestwm.moc"

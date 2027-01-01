@@ -854,6 +854,6 @@ void NetRootInfoTestWM::testDontCrashMapViewports()
     QCOMPARE(p.exitCode(), 0);
 }
 
-QTEST_GUILESS_MAIN(NetRootInfoTestWM)
+QTEST_MAIN(NetRootInfoTestWM)
 
 #include "netrootinfotestwm.moc"
